@@ -1,5 +1,7 @@
 package main;
 
+import entity.Player;
+
 import javax.swing.*;
 import java.awt.*;
 
@@ -11,7 +13,7 @@ public class GamePanel extends JPanel implements Runnable{
     final int ORIGINAL_TILE_SIZE = 16; // 16 x 16 tile
     final int SCALE = 3;
 
-    final int TILE_SIZE = ORIGINAL_TILE_SIZE * SCALE; // 48px x 48px scaled tile size
+    public final int TILE_SIZE = ORIGINAL_TILE_SIZE * SCALE; // 48px x 48px scaled tile size
     final int MAX_SCREEN_COL = 16;
     final int MAX_SCREEN_ROW = 12;
     final int SCREEN_WIDTH = TILE_SIZE * MAX_SCREEN_COL; // 768 pixels
@@ -23,11 +25,7 @@ public class GamePanel extends JPanel implements Runnable{
 
     KeyHandler keyH = new KeyHandler();
     Thread gameThread;
-
-    // Set player's default position
-    int playerX = 100;
-    int playerY = 100;
-    int playerSpeed = 4;
+    Player player = new Player(this, keyH);
 
     public GamePanel() {
         // JPanel function from extension
@@ -52,71 +50,75 @@ public class GamePanel extends JPanel implements Runnable{
     public void run() {
 
         double drawInterval = 1000000000 / FPS; // 0.01666 seconds
-        double nextDrawTime = System.nanoTime() + drawInterval;
+//        double nextDrawTime = System.nanoTime() + drawInterval;
+        double delta = 0;
+        long lastTime = System.nanoTime();
+        long currentTime;
 
-        while(gameThread != null) {
+        // ************** "Sleep Method" ***************** //
 
-            // nanoTime() returns the current value of the running Java Virtual Machine's high-resolution time source, in nanoseconds
-            // 1 million nanoseconds = 1 second
-            // you could also use currentTimeMillis() which also returns the time but in milliseconds
-            // 1 thousand milliseconds = 1 second
-            // nanoseconds are obviously more precise
+//        while(gameThread != null) {
+//
+//            // nanoTime() returns the current value of the running Java Virtual Machine's high-resolution time source, in nanoseconds
+//            // 1 million nanoseconds = 1 second
+//            // you could also use currentTimeMillis() which also returns the time but in milliseconds
+//            // 1 thousand milliseconds = 1 second
+//            // nanoseconds are obviously more precise
+//
+//            // long currentTime = System.nanoTime();
+//            // System.out.println("current time: " + currentTime);
+//
+//            // Update: update information such as the character positions
+//            update();
+//            // Draw: draw the screen with the updated information
+//            repaint();
+//
+//            try {
+//                double remainingTime = nextDrawTime - System.nanoTime();
+//                remainingTime = remainingTime/1000000;
+//
+//                if(remainingTime < 0) {
+//                    remainingTime = 0;
+//                }
+//
+//                Thread.sleep((long) remainingTime);
+//
+//                nextDrawTime += drawInterval;
+//            }
+//            catch (InterruptedException e) {
+//                e.printStackTrace();
+//            }
+//        }
 
-//            long currentTime = System.nanoTime();
-//            System.out.println("current time: " + currentTime);
+        // ************** "Delta Method" ***************** //
 
+        while (gameThread != null) {
 
+            currentTime = System.nanoTime();
 
-            // Update: update information such as the character positions
-            update();
-            // Draw: draw the screen with the updated information
-            repaint();
+            delta += (currentTime - lastTime) / drawInterval;
 
-            try {
-                double remainingTime = nextDrawTime - System.nanoTime();
-                remainingTime = remainingTime/1000000;
+            lastTime = currentTime;
 
-                if(remainingTime < 0) {
-                    remainingTime = 0;
-                }
-
-                Thread.sleep((long) remainingTime);
-
-                nextDrawTime += drawInterval;
+            if(delta >= 1) {
+                update();
+                repaint();
+                delta--;
             }
-            catch (InterruptedException e) {
-                e.printStackTrace();
-            }
-
         }
+
     }
 
     public void update() {
 
-        // In Java the upper left corner is X=0 Y=0
-        if(keyH.upPressed) {
-        //  playerY -= playerSpeed;
-            playerY = playerY - playerSpeed;
-        }
-        else if (keyH.downPressed) {
-            playerY += playerSpeed;
-        }
-        else if (keyH.leftPressed) {
-            playerX -= playerSpeed;
-        }
-        else if (keyH.rightPressed) {
-            playerX += playerSpeed;
-        }
-
+        player.update();
     }
     public void paintComponent(Graphics g) {
         super.paintComponent(g);
 
         Graphics2D g2 = (Graphics2D)g;
 
-        g2.setColor(Color.white);
-
-        g2.fillRect(playerX, playerY, TILE_SIZE, TILE_SIZE);
+        player.draw(g2);
 
         g2.dispose();
     }
